@@ -59,10 +59,13 @@ extension CALayer {
     }
 
     private func updateThemeOnMainThread(layer: CALayer) {
+        // Если вызов пришел не из главного потока, то обовляем тему асинхронно,
+        // иначе происходит взаимная блокировка из-за глобального лока графа SwiftUI,
+        // который может удерживаться асинхронным рендером.
         performSelector(
             onMainThread: #selector(updateTheme),
             with: nil,
-            waitUntilDone: true
+            waitUntilDone: Thread.isMainThread
         )
     }
 
