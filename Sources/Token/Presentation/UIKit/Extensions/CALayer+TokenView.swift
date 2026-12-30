@@ -16,9 +16,12 @@ extension CALayer: TokenView {
     }
 
     internal nonisolated var tokenViewChildren: [TokenView] {
-        sublayers?.filter { sublayer in
-            sublayer.tokenViewParent === self
-        } ?? []
+        // SwiftUI меняет слои и вне главного потока, а sublayers возвращает внутренний массив без копии.
+        CATransaction.lock()
+        let sublayers = sublayers
+        CATransaction.unlock()
+
+        return sublayers?.filter { !($0.delegate is TokenView) } ?? []
     }
 
     internal nonisolated func overrideUserInterfaceStyle(themeScheme: TokenThemeScheme) { }
@@ -59,13 +62,16 @@ extension CALayer {
     }
 
     private func updateThemeOnMainThread(layer: CALayer) {
-        // Если вызов пришел не из главного потока, то обовляем тему асинхронно,
-        // иначе происходит взаимная блокировка из-за глобального лока графа SwiftUI,
-        // который может удерживаться асинхронным рендером.
+        // Вне главного потока слои добавляет только асинхронный рендер SwiftUI, токенов на них нет.
+        // Ждать главный поток здесь нельзя, рендер удерживает глобальный лок графа SwiftUI.
+        guard Thread.isMainThread else {
+            return
+        }
+
         performSelector(
             onMainThread: #selector(updateTheme),
             with: nil,
-            waitUntilDone: Thread.isMainThread
+            waitUntilDone: true
         )
     }
 
