@@ -9,13 +9,13 @@ extension UIView: TokenView {
     }
 
     internal var tokenViewParent: TokenView? {
-        if let next, next is UIView {
-            return superview
-        }
-
         var responder = self as UIResponder
 
         while let nextResponder = responder.next {
+            if nextResponder is UIView {
+                return superview
+            }
+
             if let tokenView = nextResponder as? TokenView {
                 return tokenView
             }
